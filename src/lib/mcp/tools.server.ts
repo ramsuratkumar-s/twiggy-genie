@@ -24,7 +24,7 @@ const dish = z.object({
   id: z.string().describe("Dish id, e.g. D0001"),
   restaurant_id: z.string(),
   name: z.string(),
-  veg_type: z.enum(["veg", "egg", "nonveg"]),
+  veg_type: z.string().describe("veg, egg or nonveg"),
   jain_friendly: z.boolean(),
   spice_level: z.number().int().describe("1 (mild) to 5 (very spicy)"),
   allergens: z.array(z.string()),
@@ -148,6 +148,9 @@ export const TOOLS: ToolDef[] = [
           top_dishes: z.array(dish),
         }),
       ),
+      alternatives: z
+        .array(dish.extend({ restaurant_name: z.string(), cuisine: z.string() }))
+        .describe("Only when count is 0: other dishes available in the same city within the same price, time, spice and diet limits"),
     },
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     run: (profile, args) => searchRestaurants(profile, args),
@@ -170,14 +173,13 @@ export const TOOLS: ToolDef[] = [
     name: "add_to_cart",
     title: "Add to cart",
     description:
-      "Add a dish to the user's cart or change its quantity. mode 'add' increases the quantity, mode 'set' sets it exactly (0 removes the dish). The server refuses dishes that conflict with the user's diet or allergens, closed restaurants, a second restaurant in the same cart, and totals above max_total or the profile budget.",
+      "Add a dish to the user's cart or change its quantity. mode 'add' increases the quantity, mode 'set' sets it exactly (0 removes the dish). The server refuses dishes that conflict with the user's diet or allergens, closed restaurants, restaurants outside the user's city, a second restaurant in the same cart, and totals above max_total. Totals above the profile budget are allowed but flagged (over_budget, warnings).",
     inputSchema: {
       dish_id: z.string().min(1).max(20).describe("Dish id, e.g. D0001"),
       quantity: z.number().int().min(0).max(50).default(1),
       mode: z.enum(["add", "set"]).default("add"),
       replace_cart: z.boolean().optional().describe("Empty the cart first (needed to switch restaurant)"),
       max_total: z.number().positive().optional().describe("Price limit the user stated for the whole order, rupees"),
-      allow_over_budget: z.boolean().optional().describe("Only after the user explicitly agreed to exceed their profile budget"),
     },
     outputSchema: { cart },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
@@ -208,6 +210,7 @@ export const TOOLS: ToolDef[] = [
       eta_minutes: z.number().int(),
       delivery_address: z.string(),
       warnings: z.array(z.string()),
+      over_budget: z.boolean().describe("True when the total is above the profile budget"),
       requires_second_approval: z.boolean().describe("True when the total is above ₹2,000"),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },

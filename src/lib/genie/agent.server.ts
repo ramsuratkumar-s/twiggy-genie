@@ -2,7 +2,7 @@
 // client. The client and server are linked in-process (InMemoryTransport) because a
 // Worker should not make an HTTP request to itself; the tools, schemas and guardrails
 // are the very same ones served at /mcp.
-import { streamResponse, type ResponsesInputItem } from "@lovable.dev/ai-gateway";
+import { streamResponse } from "@lovable.dev/ai-gateway";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -94,7 +94,12 @@ function digestLine(t: ToolRecord): string {
   }
   switch (t.name) {
     case "search_restaurants":
-      return `search_restaurants(${JSON.stringify(t.args)}) -> ${String(r["count"])} restaurants`;
+      return (
+        `search_restaurants(${JSON.stringify(t.args)}) -> ${String(r["count"])} restaurants` +
+        (Array.isArray(r["alternatives"]) && r["alternatives"].length
+          ? `; alternatives offered: ${(r["alternatives"] as Record<string, unknown>[]).map((a) => `${String(a["id"])} ${String(a["name"])} at ${String(a["restaurant_name"])} ₹${String(a["price"])}`).join("; ")}`
+          : "")
+      );
     case "get_menu":
       return `get_menu(${String(t.args["restaurant_id"])}) -> ${Array.isArray(r["dishes"]) ? r["dishes"].length : 0} dishes`;
     case "add_to_cart": {
@@ -192,8 +197,8 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
       const stream = await streamResponse({
         model: GENIE_MODEL,
         instructions: GENIE_SYSTEM_PROMPT,
-        input: input as ResponsesInputItem[],
-        tools: functionTools,
+        input: input as never,
+        tools: functionTools as never,
         parallel_tool_calls: false,
         reasoning: { effort: "low" },
         include: ["reasoning.encrypted_content"],
@@ -217,8 +222,6 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
             stats.cost_credits +=
               (usage.input_tokens - cached) * GENIE_PRICING.input + cached * GENIE_PRICING.cachedInput + usage.output_tokens * GENIE_PRICING.output;
           }
-        } else if (event.type === "response.failed" || event.type === "error") {
-          throw new Error("The model call failed.");
         }
       }
       input.push(...outputItems);
@@ -282,6 +285,7 @@ function summarise(t: ToolRecord): unknown {
     return {
       count: r["count"],
       hidden_by_profile_count: r["hidden_by_profile_count"],
+      alternatives: (Array.isArray(r["alternatives"]) ? (r["alternatives"] as Record<string, unknown>[]) : []).map((x) => ({ id: x["id"], name: x["name"], restaurant_name: x["restaurant_name"], price: x["price"] })),
       restaurants: list.map((x) => ({ id: x["id"], name: x["name"], cuisine: x["cuisine"], rating: x["rating"], eta_minutes: x["eta_minutes"] })),
     };
   }

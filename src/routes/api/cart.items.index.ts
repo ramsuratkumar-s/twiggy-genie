@@ -6,7 +6,6 @@ const addSchema = z.object({
   quantity: z.number().int().min(1).max(50).default(1),
   replace_cart: z.boolean().optional(),
   max_total: z.number().positive().optional(),
-  allow_over_budget: z.boolean().optional(),
 });
 
 export const Route = createFileRoute("/api/cart/items/")({

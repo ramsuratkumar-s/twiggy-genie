@@ -333,7 +333,29 @@ export async function searchRestaurants(profile: Profile, f: SearchFilters): Pro
   }
   results.sort((a, b) => b.rating - a.rating || (a.eta_minutes ?? 0) - (b.eta_minutes ?? 0));
   const limit = Math.min(Math.max(f.limit ?? 8, 1), 20);
-  return { city, count: results.length, hidden_by_profile_count: hiddenTotal, restaurants: results.slice(0, limit) };
+
+  // Nothing matched the dish or cuisine asked for: offer what IS available in this city
+  // under the same hard limits (price, time, spice, veg), so nobody is left at a dead end
+  // and nothing is silently swapped in from another city.
+  const alternatives: SearchResult["alternatives"] = [];
+  if (results.length === 0 && (f.query || f.cuisine)) {
+    const relaxed: DishFilters = { ...f, query: undefined };
+    for (const r of rows) {
+      if (!r.is_open) continue;
+      const distance = haversineKm(point, r);
+      for (const d of byRestaurant.get(r.id) ?? []) {
+        const view = dishView(d, distance, profile, extra);
+        if (view.eligible && dishPasses(view, relaxed, false)) alternatives.push({ ...view, restaurant_name: r.name, cuisine: r.cuisine });
+      }
+    }
+    alternatives.sort((a, b) => b.rating - a.rating || a.eta_minutes - b.eta_minutes);
+    // At most one suggestion per cuisine, so the alternatives are actually different.
+    const seen = new Set<string>();
+    const distinct = alternatives.filter((a) => (seen.has(a.cuisine) ? false : (seen.add(a.cuisine), true)));
+    alternatives.length = 0;
+    alternatives.push(...distinct.slice(0, 3));
+  }
+  return { city, count: results.length, hidden_by_profile_count: hiddenTotal, restaurants: results.slice(0, limit), alternatives };
 }
 
 export async function getMenu(
@@ -428,7 +450,6 @@ export interface CartMutation {
   mode: "add" | "set";
   replace_cart?: boolean | undefined;
   max_total?: number | undefined;
-  allow_over_budget?: boolean | undefined;
 }
 
 export async function mutateCart(profile: Profile, m: CartMutation): Promise<CartView> {
@@ -467,6 +488,13 @@ export async function mutateCart(profile: Profile, m: CartMutation): Promise<Car
       conflicts: conflicts.map((c) => c.code),
     });
   }
+  if (dish.restaurant.city !== profile.city) {
+    throw new CommerceError(
+      "OUT_OF_DELIVERY_AREA",
+      `${dish.restaurant.name} is in ${dish.restaurant.city} and does not deliver to ${profile.city}.`,
+      409,
+    );
+  }
   if (!dish.restaurant.is_open) {
     throw new CommerceError("RESTAURANT_CLOSED", `${dish.restaurant.name} is closed and cannot take orders.`, 409);
   }
@@ -486,14 +514,8 @@ export async function mutateCart(profile: Profile, m: CartMutation): Promise<Car
       max_total: m.max_total,
     });
   }
-  if (profile.budget !== null && projected > profile.budget && target > existing && !m.allow_over_budget) {
-    throw new CommerceError(
-      "BUDGET_EXCEEDED",
-      `That would make the total ₹${projected}, above your ₹${profile.budget} budget. Going over needs the user's explicit agreement (allow_over_budget).`,
-      422,
-      { projected_total: projected, budget: profile.budget },
-    );
-  }
+  // The profile budget is a soft limit: going over is allowed but is always flagged in
+  // the cart and the order preview (over_budget + warning), so the user approves it knowingly.
   const { error: upsertError } = await supabaseAdmin
     .from("cart_items")
     .upsert({ user_id: profile.user_id, dish_id: dishId, quantity: target }, { onConflict: "user_id,dish_id" });
@@ -512,6 +534,9 @@ export async function clearCart(profile: Profile): Promise<CartView> {
 function assertOrderable(profile: Profile, rows: CartRow[]): CartRow["dish"]["restaurant"] {
   const restaurant = rows[0]?.dish.restaurant;
   if (!restaurant) throw new CommerceError("CART_EMPTY", "Your cart is empty.", 409);
+  if (restaurant.city !== profile.city) {
+    throw new CommerceError("OUT_OF_DELIVERY_AREA", `${restaurant.name} is in ${restaurant.city} and does not deliver to ${profile.city}.`, 409);
+  }
   if (rows.some((r) => !r.dish.restaurant.is_open)) {
     throw new CommerceError("RESTAURANT_CLOSED", `${restaurant.name} is closed and cannot take orders.`, 409);
   }
@@ -560,6 +585,7 @@ export async function previewOrder(profile: Profile, opts: { max_total?: number 
     eta_minutes: view.eta_minutes ?? 0,
     delivery_address: profile.address,
     warnings: view.warnings,
+    over_budget: view.over_budget,
     requires_second_approval: view.total > SECOND_APPROVAL_THRESHOLD,
   };
 }

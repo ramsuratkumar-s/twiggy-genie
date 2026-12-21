@@ -57,6 +57,8 @@ export interface SearchResult {
   count: number;
   hidden_by_profile_count: number;
   restaurants: RestaurantResult[];
+  /** Filled only when nothing matched: other dishes in the same city within the same limits. */
+  alternatives: (DishView & { restaurant_name: string; cuisine: string })[];
 }
 
 export interface MenuResult {
@@ -98,6 +100,7 @@ export interface OrderPreview {
   eta_minutes: number;
   delivery_address: string;
   warnings: string[];
+  over_budget: boolean;
   requires_second_approval: boolean;
 }
 
