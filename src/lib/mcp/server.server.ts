@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/cfworker";
 import { CommerceError, getProfile } from "@/lib/twiggy/commerce.server";
 import { TOOLS, type ToolCtx } from "./tools.server";
 
@@ -8,7 +9,11 @@ const INSTRUCTIONS =
 
 /** Builds a fresh MCP server bound to one authenticated user. One per request: no shared state. */
 export function buildMcpServer(ctx: ToolCtx): McpServer {
-  const server = new McpServer({ name: "twiggy-genie", title: "Twiggy Genie", version: "1.0.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "twiggy-genie", title: "Twiggy Genie", version: "1.0.0" }, {
+    instructions: INSTRUCTIONS,
+    // The default validator compiles schemas with new Function, which the hosting runtime forbids.
+    jsonSchemaValidator: new CfWorkerJsonSchemaValidator(),
+  });
   for (const t of TOOLS) {
     server.registerTool(
       t.name,

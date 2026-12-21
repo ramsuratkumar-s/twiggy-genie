@@ -5,6 +5,7 @@
 import { streamResponse } from "@lovable.dev/ai-gateway";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/cfworker";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { buildMcpServer } from "@/lib/mcp/server.server";
 import { getCart, getUsuals, listOrders } from "@/lib/twiggy/commerce.server";
@@ -172,7 +173,7 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
 
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     const server = buildMcpServer({ userId: profile.user_id, turnStartedAt });
-    client = new Client({ name: "genie-web-agent", version: "1.0.0" });
+    client = new Client({ name: "genie-web-agent", version: "1.0.0" }, { jsonSchemaValidator: new CfWorkerJsonSchemaValidator() });
     await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
     const listed = await client.listTools();
     const functionTools = listed.tools.map((t) => ({

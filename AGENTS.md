@@ -28,3 +28,14 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- One policy module: all reads and writes of user data, and every diet, allergen, city, price and confirmation rule, live in `src/lib/twiggy/commerce.server.ts` and `src/lib/twiggy/rules.ts`. REST routes, MCP tools and the Genie agent only call it. Why: a rule must not be skippable by choosing another entry point.
+- Tools are defined once in `src/lib/mcp/tools.server.ts` and registered by `buildMcpServer`; `/mcp` and the Genie agent both use that builder. Why: one schema and one behaviour for outside clients and for Genie.
+- `/mcp` is a hand-written route on the official `@modelcontextprotocol/sdk` with the app's own bearer check, not `@lovable.dev/mcp-js`. Why: the eval token must work as a bearer on MCP, and that library only accepts OAuth tokens.
+- Order placement goes through the `place_order_tx` database function only. Why: consuming a confirmation and creating the order must be one transaction.
+- The server uses the privileged database client and filters by the authenticated user id; every table has row-level security on with no policies. Why: eval users are not auth accounts, and the browser must never reach these tables.
+- External callers' routes stay at root paths (`/mcp`, `/api/eval/token`, `/api/*`). Why: the evaluator contract names them.
+- Model calls go through `@lovable.dev/ai-gateway`; the model id and its price are constants in `src/lib/genie/prompt.ts`. Why: one place to change the model and keep reported cost in step.
+- Integration tests live in `tests/integration` and run over HTTP against a running server (`bun run test:integration`); the eval harness is `scripts/eval.ts`. Why: they exercise the real routes, database and transaction.

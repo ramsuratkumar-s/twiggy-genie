@@ -1,5 +1,5 @@
 {
-  "name": "tanstack_start_ts",
+  "name": "twiggy-genie",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -11,7 +11,10 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:integration": "vitest run -c vitest.integration.config.ts",
+    "eval": "bun scripts/eval.ts",
+    "seed:load": "bash scripts/import-dataset.sh"
   },
   "overrides": {
     "rolldown": "1.2.1",
@@ -19,6 +22,7 @@
     "cross-spawn": "7.1.2"
   },
   "dependencies": {
+    "@cfworker/json-schema": "^4.1.9",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/ai-gateway": "^0.3.8",
     "@modelcontextprotocol/sdk": "^1.32.3",
