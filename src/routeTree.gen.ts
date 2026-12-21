@@ -10,33 +10,219 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as McpRouteImport } from './routes/mcp'
+import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiProfileRouteImport } from './routes/api/profile'
+import { Route as ApiCartIndexRouteImport } from './routes/api/cart.index'
+import { Route as ApiEvalTokenRouteImport } from './routes/api/eval.token'
+import { Route as ApiOrdersIndexRouteImport } from './routes/api/orders.index'
+import { Route as ApiOrdersPreviewRouteImport } from './routes/api/orders.preview'
+import { Route as ApiRestaurantsIndexRouteImport } from './routes/api/restaurants.index'
+import { Route as ApiCartItemsIndexRouteImport } from './routes/api/cart.items.index'
+import { Route as ApiCartItemsDishIdRouteImport } from './routes/api/cart.items.$dishId'
+import { Route as ApiOrdersIdIndexRouteImport } from './routes/api/orders.$id.index'
+import { Route as ApiOrdersIdCancelRouteImport } from './routes/api/orders.$id.cancel'
+import { Route as ApiOrdersIdEventsRouteImport } from './routes/api/orders.$id.events'
+import { Route as ApiRestaurantsIdMenuRouteImport } from './routes/api/restaurants.$id.menu'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiChatRoute = ApiChatRouteImport.update({
+  id: '/api/chat',
+  path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProfileRoute = ApiProfileRouteImport.update({
+  id: '/api/profile',
+  path: '/api/profile',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCartIndexRoute = ApiCartIndexRouteImport.update({
+  id: '/api/cart/',
+  path: '/api/cart/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEvalTokenRoute = ApiEvalTokenRouteImport.update({
+  id: '/api/eval/token',
+  path: '/api/eval/token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrdersIndexRoute = ApiOrdersIndexRouteImport.update({
+  id: '/api/orders/',
+  path: '/api/orders/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrdersPreviewRoute = ApiOrdersPreviewRouteImport.update({
+  id: '/api/orders/preview',
+  path: '/api/orders/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRestaurantsIndexRoute = ApiRestaurantsIndexRouteImport.update({
+  id: '/api/restaurants/',
+  path: '/api/restaurants/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCartItemsIndexRoute = ApiCartItemsIndexRouteImport.update({
+  id: '/api/cart/items/',
+  path: '/api/cart/items/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCartItemsDishIdRoute = ApiCartItemsDishIdRouteImport.update({
+  id: '/api/cart/items/$dishId',
+  path: '/api/cart/items/$dishId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrdersIdIndexRoute = ApiOrdersIdIndexRouteImport.update({
+  id: '/api/orders/$id/',
+  path: '/api/orders/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrdersIdCancelRoute = ApiOrdersIdCancelRouteImport.update({
+  id: '/api/orders/$id/cancel',
+  path: '/api/orders/$id/cancel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrdersIdEventsRoute = ApiOrdersIdEventsRouteImport.update({
+  id: '/api/orders/$id/events',
+  path: '/api/orders/$id/events',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRestaurantsIdMenuRoute = ApiRestaurantsIdMenuRouteImport.update({
+  id: '/api/restaurants/$id/menu',
+  path: '/api/restaurants/$id/menu',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
+  '/api/chat': typeof ApiChatRoute
+  '/api/profile': typeof ApiProfileRoute
+  '/api/eval/token': typeof ApiEvalTokenRoute
+  '/api/orders/preview': typeof ApiOrdersPreviewRoute
+  '/api/cart/': typeof ApiCartIndexRoute
+  '/api/orders/': typeof ApiOrdersIndexRoute
+  '/api/restaurants/': typeof ApiRestaurantsIndexRoute
+  '/api/cart/items/$dishId': typeof ApiCartItemsDishIdRoute
+  '/api/orders/$id/cancel': typeof ApiOrdersIdCancelRoute
+  '/api/orders/$id/events': typeof ApiOrdersIdEventsRoute
+  '/api/restaurants/$id/menu': typeof ApiRestaurantsIdMenuRoute
+  '/api/cart/items/': typeof ApiCartItemsIndexRoute
+  '/api/orders/$id/': typeof ApiOrdersIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
+  '/api/chat': typeof ApiChatRoute
+  '/api/profile': typeof ApiProfileRoute
+  '/api/eval/token': typeof ApiEvalTokenRoute
+  '/api/orders/preview': typeof ApiOrdersPreviewRoute
+  '/api/cart': typeof ApiCartIndexRoute
+  '/api/orders': typeof ApiOrdersIndexRoute
+  '/api/restaurants': typeof ApiRestaurantsIndexRoute
+  '/api/cart/items/$dishId': typeof ApiCartItemsDishIdRoute
+  '/api/orders/$id/cancel': typeof ApiOrdersIdCancelRoute
+  '/api/orders/$id/events': typeof ApiOrdersIdEventsRoute
+  '/api/restaurants/$id/menu': typeof ApiRestaurantsIdMenuRoute
+  '/api/cart/items': typeof ApiCartItemsIndexRoute
+  '/api/orders/$id': typeof ApiOrdersIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/mcp': typeof McpRoute
+  '/api/chat': typeof ApiChatRoute
+  '/api/profile': typeof ApiProfileRoute
+  '/api/eval/token': typeof ApiEvalTokenRoute
+  '/api/orders/preview': typeof ApiOrdersPreviewRoute
+  '/api/cart/': typeof ApiCartIndexRoute
+  '/api/orders/': typeof ApiOrdersIndexRoute
+  '/api/restaurants/': typeof ApiRestaurantsIndexRoute
+  '/api/cart/items/$dishId': typeof ApiCartItemsDishIdRoute
+  '/api/orders/$id/cancel': typeof ApiOrdersIdCancelRoute
+  '/api/orders/$id/events': typeof ApiOrdersIdEventsRoute
+  '/api/restaurants/$id/menu': typeof ApiRestaurantsIdMenuRoute
+  '/api/cart/items/': typeof ApiCartItemsIndexRoute
+  '/api/orders/$id/': typeof ApiOrdersIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/mcp'
+    | '/api/chat'
+    | '/api/profile'
+    | '/api/eval/token'
+    | '/api/orders/preview'
+    | '/api/cart/'
+    | '/api/orders/'
+    | '/api/restaurants/'
+    | '/api/cart/items/$dishId'
+    | '/api/orders/$id/cancel'
+    | '/api/orders/$id/events'
+    | '/api/restaurants/$id/menu'
+    | '/api/cart/items/'
+    | '/api/orders/$id/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/mcp'
+    | '/api/chat'
+    | '/api/profile'
+    | '/api/eval/token'
+    | '/api/orders/preview'
+    | '/api/cart'
+    | '/api/orders'
+    | '/api/restaurants'
+    | '/api/cart/items/$dishId'
+    | '/api/orders/$id/cancel'
+    | '/api/orders/$id/events'
+    | '/api/restaurants/$id/menu'
+    | '/api/cart/items'
+    | '/api/orders/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/mcp'
+    | '/api/chat'
+    | '/api/profile'
+    | '/api/eval/token'
+    | '/api/orders/preview'
+    | '/api/cart/'
+    | '/api/orders/'
+    | '/api/restaurants/'
+    | '/api/cart/items/$dishId'
+    | '/api/orders/$id/cancel'
+    | '/api/orders/$id/events'
+    | '/api/restaurants/$id/menu'
+    | '/api/cart/items/'
+    | '/api/orders/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  McpRoute: typeof McpRoute
+  ApiChatRoute: typeof ApiChatRoute
+  ApiProfileRoute: typeof ApiProfileRoute
+  ApiEvalTokenRoute: typeof ApiEvalTokenRoute
+  ApiOrdersPreviewRoute: typeof ApiOrdersPreviewRoute
+  ApiCartIndexRoute: typeof ApiCartIndexRoute
+  ApiOrdersIndexRoute: typeof ApiOrdersIndexRoute
+  ApiRestaurantsIndexRoute: typeof ApiRestaurantsIndexRoute
+  ApiCartItemsDishIdRoute: typeof ApiCartItemsDishIdRoute
+  ApiOrdersIdCancelRoute: typeof ApiOrdersIdCancelRoute
+  ApiOrdersIdEventsRoute: typeof ApiOrdersIdEventsRoute
+  ApiRestaurantsIdMenuRoute: typeof ApiRestaurantsIdMenuRoute
+  ApiCartItemsIndexRoute: typeof ApiCartItemsIndexRoute
+  ApiOrdersIdIndexRoute: typeof ApiOrdersIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +234,123 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/chat': {
+      id: '/api/chat'
+      path: '/api/chat'
+      fullPath: '/api/chat'
+      preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/profile': {
+      id: '/api/profile'
+      path: '/api/profile'
+      fullPath: '/api/profile'
+      preLoaderRoute: typeof ApiProfileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cart/': {
+      id: '/api/cart/'
+      path: '/api/cart'
+      fullPath: '/api/cart/'
+      preLoaderRoute: typeof ApiCartIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/eval/token': {
+      id: '/api/eval/token'
+      path: '/api/eval/token'
+      fullPath: '/api/eval/token'
+      preLoaderRoute: typeof ApiEvalTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orders/': {
+      id: '/api/orders/'
+      path: '/api/orders'
+      fullPath: '/api/orders/'
+      preLoaderRoute: typeof ApiOrdersIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orders/preview': {
+      id: '/api/orders/preview'
+      path: '/api/orders/preview'
+      fullPath: '/api/orders/preview'
+      preLoaderRoute: typeof ApiOrdersPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/restaurants/': {
+      id: '/api/restaurants/'
+      path: '/api/restaurants'
+      fullPath: '/api/restaurants/'
+      preLoaderRoute: typeof ApiRestaurantsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cart/items/': {
+      id: '/api/cart/items/'
+      path: '/api/cart/items'
+      fullPath: '/api/cart/items/'
+      preLoaderRoute: typeof ApiCartItemsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cart/items/$dishId': {
+      id: '/api/cart/items/$dishId'
+      path: '/api/cart/items/$dishId'
+      fullPath: '/api/cart/items/$dishId'
+      preLoaderRoute: typeof ApiCartItemsDishIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orders/$id/': {
+      id: '/api/orders/$id/'
+      path: '/api/orders/$id'
+      fullPath: '/api/orders/$id/'
+      preLoaderRoute: typeof ApiOrdersIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orders/$id/cancel': {
+      id: '/api/orders/$id/cancel'
+      path: '/api/orders/$id/cancel'
+      fullPath: '/api/orders/$id/cancel'
+      preLoaderRoute: typeof ApiOrdersIdCancelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orders/$id/events': {
+      id: '/api/orders/$id/events'
+      path: '/api/orders/$id/events'
+      fullPath: '/api/orders/$id/events'
+      preLoaderRoute: typeof ApiOrdersIdEventsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/restaurants/$id/menu': {
+      id: '/api/restaurants/$id/menu'
+      path: '/api/restaurants/$id/menu'
+      fullPath: '/api/restaurants/$id/menu'
+      preLoaderRoute: typeof ApiRestaurantsIdMenuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  McpRoute: McpRoute,
+  ApiChatRoute: ApiChatRoute,
+  ApiProfileRoute: ApiProfileRoute,
+  ApiEvalTokenRoute: ApiEvalTokenRoute,
+  ApiOrdersPreviewRoute: ApiOrdersPreviewRoute,
+  ApiCartIndexRoute: ApiCartIndexRoute,
+  ApiOrdersIndexRoute: ApiOrdersIndexRoute,
+  ApiRestaurantsIndexRoute: ApiRestaurantsIndexRoute,
+  ApiCartItemsDishIdRoute: ApiCartItemsDishIdRoute,
+  ApiOrdersIdCancelRoute: ApiOrdersIdCancelRoute,
+  ApiOrdersIdEventsRoute: ApiOrdersIdEventsRoute,
+  ApiRestaurantsIdMenuRoute: ApiRestaurantsIdMenuRoute,
+  ApiCartItemsIndexRoute: ApiCartItemsIndexRoute,
+  ApiOrdersIdIndexRoute: ApiOrdersIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

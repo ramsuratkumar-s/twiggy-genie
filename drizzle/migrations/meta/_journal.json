@@ -8,6 +8,13 @@
       "when": 1797882714071,
       "tag": "0000_twiggy_genie_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797883004555,
+      "tag": "0001_api_tokens",
+      "breakpoints": true
     }
   ]
 }
