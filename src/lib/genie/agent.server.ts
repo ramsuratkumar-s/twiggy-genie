@@ -9,6 +9,7 @@ import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/sdk/validatio
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { buildMcpServer } from "@/lib/mcp/server.server";
 import { getCart, getUsuals, listOrders } from "@/lib/twiggy/commerce.server";
+import { chatPlacement, pendingApproval } from "@/lib/twiggy/rules";
 import type { Profile } from "@/lib/twiggy/types";
 import { GENIE_MODEL, GENIE_PRICING, GENIE_SYSTEM_PROMPT } from "./prompt";
 
@@ -26,6 +27,7 @@ export interface StoredTurn {
   assistant: string;
   tools: ToolRecord[];
   digest: string;
+  failed?: boolean;
 }
 
 export interface TurnStats {
@@ -127,19 +129,9 @@ async function buildContext(profile: Profile, history: StoredTurn[]): Promise<st
       cart.items.map((i) => `${i.dish_id} ${i.name} x${i.quantity} ₹${i.unit_price} each, spice ${i.spice_level}, ${i.veg_type}`).join("; ") +
       `; total ₹${cart.total}`
     : "empty";
-  const last = history[history.length - 1];
-  const previews = last?.tools.filter((t) => t.ok && t.name === "preview_order") ?? [];
-  const lastPreview = previews[previews.length - 1];
-  const placedAfter = last?.tools.some((t) => t.ok && t.name === "place_order") ?? false;
-  const secondAsked = last?.tools.some((t) => !t.ok && t.name === "place_order" && JSON.stringify(t.result).includes("SECOND_APPROVAL_REQUIRED")) ?? false;
-  // A preview stays pending across the "ask again above ₹2000" turn, so look two turns back too.
-  const prev = history[history.length - 2];
-  const prevPreviews = prev?.tools.filter((t) => t.ok && t.name === "preview_order") ?? [];
-  const carried = !lastPreview && secondAsked ? prevPreviews[prevPreviews.length - 1] : undefined;
-  const pending = placedAfter ? undefined : (lastPreview ?? carried);
-  const pendingResult = (pending?.result ?? {}) as Record<string, unknown>;
+  const pending = pendingApproval(history);
   const pendingText = pending
-    ? `confirmation_id=${String(pendingResult["confirmation_id"])}, total ₹${String(pendingResult["total"])}${secondAsked ? ". The server already asked for a SECOND approval of this amount: if the user now says yes, call place_order with second_approval=true" : ""}`
+    ? `confirmation_id=${pending.confirmation_id}, total ₹${pending.total}${pending.stage === "second" ? ". The server already asked for a SECOND approval of this amount: if the user now says yes, call place_order" : ""}`
     : "none";
   return [
     "CONTEXT (trusted, from the server, refreshed every turn)",
@@ -167,6 +159,17 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
   const tools: ToolRecord[] = [];
   let finalText = "";
   let client: Client | undefined;
+  const saveTurn = async (assistant: string, failed = false) => {
+    const turn: StoredTurn = {
+      user: userText,
+      assistant,
+      // Search and menu payloads are large; the conversation only needs their digest.
+      tools: tools.map((t) => (t.name === "search_restaurants" || t.name === "get_menu" ? { ...t, result: summarise(t) } : t)),
+      digest: tools.map(digestLine).join("\n"),
+      ...(failed ? { failed } : {}),
+    };
+    await supabaseAdmin.from("chat_turns").insert({ user_id: profile.user_id, items: turn as never });
+  };
   try {
     const { data: now } = await supabaseAdmin.rpc("server_now");
     const turnStartedAt = typeof now === "string" ? now : new Date().toISOString();
@@ -193,6 +196,11 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
     }
     input.push({ role: "developer", content: await buildContext(profile, history) });
     input.push({ role: "user", content: userText });
+
+    // Order gate state for this turn: one placement attempt, and nothing more to preview
+    // or place once the server has asked for a second approval.
+    let placeTried = false;
+    let awaitingSecondYes = false;
 
     for (let i = 0; i < MAX_MODEL_CALLS; i++) {
       const stream = await streamResponse({
@@ -235,20 +243,38 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
       for (const call of calls) {
         const id = String(call["call_id"]);
         const name = String(call["name"]);
-        const args = parseArgs(String(call["arguments"] ?? ""));
+        let args = parseArgs(String(call["arguments"] ?? ""));
+        // Approval is decided here from the user's own words and the stored history,
+        // never from what the model or the catalogue claims.
+        let refusal: { code: string; message: string } | undefined;
+        if (awaitingSecondYes && (name === "place_order" || name === "preview_order")) {
+          refusal = { code: "APPROVAL_REQUIRED", message: "Stop: ask the user to approve the amount a second time and wait for their reply." };
+        } else if (name === "place_order") {
+          const decision = placeTried
+            ? ({ allow: false, code: "APPROVAL_REQUIRED", message: "Not placed: only one placement attempt per user message." } as const)
+            : chatPlacement(userText, history, args["confirmation_id"]);
+          placeTried = true;
+          if (decision.allow) args = { confirmation_id: decision.confirmation_id, second_approval: decision.second_approval };
+          else refusal = { code: decision.code, message: decision.message };
+        }
         emit({ type: "tool_start", id, name, args });
         const t0 = Date.now();
-        const res = await client.callTool({ name, arguments: args });
-        const ok = res.isError !== true;
-        let result: unknown = res.structuredContent;
-        if (result === undefined) {
-          const first = Array.isArray(res.content) ? (res.content[0] as { text?: string } | undefined) : undefined;
-          try {
-            result = JSON.parse(first?.text ?? "{}");
-          } catch {
-            result = { error: { code: "TOOL_ERROR", message: first?.text ?? "Tool failed" } };
+        let ok = false;
+        let result: unknown = { error: refusal };
+        if (!refusal) {
+          const res = await client.callTool({ name, arguments: args });
+          ok = res.isError !== true;
+          result = res.structuredContent;
+          if (result === undefined) {
+            const first = Array.isArray(res.content) ? (res.content[0] as { text?: string } | undefined) : undefined;
+            try {
+              result = JSON.parse(first?.text ?? "{}");
+            } catch {
+              result = { error: { code: "TOOL_ERROR", message: first?.text ?? "Tool failed" } };
+            }
           }
         }
+        if (name === "place_order" && JSON.stringify(result).includes('"SECOND_APPROVAL_REQUIRED"')) awaitingSecondYes = true;
         const record: ToolRecord = { id, name, args, ok, result, ms: Date.now() - t0 };
         tools.push(record);
         stats.tool_calls += 1;
@@ -261,18 +287,16 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
       emit({ type: "text", delta: finalText });
     }
     stats.latency_ms = Date.now() - started;
-    const turn: StoredTurn = {
-      user: userText,
-      assistant: finalText,
-      // Search and menu payloads are large; the conversation only needs their digest.
-      tools: tools.map((t) => (t.name === "search_restaurants" || t.name === "get_menu" ? { ...t, result: summarise(t) } : t)),
-      digest: tools.map(digestLine).join("\n"),
-    };
-    await supabaseAdmin.from("chat_turns").insert({ user_id: profile.user_id, items: turn as never });
+    await saveTurn(finalText);
     emit({ type: "done", text: finalText, stats });
   } catch (error) {
     console.error("[genie] turn failed", error);
-    emit({ type: "error", message: "Genie hit a problem and could not finish that. Nothing was ordered. Please try again." });
+    const placed = tools.some((t) => t.ok && t.name === "place_order");
+    const message = placed
+      ? "Your order was placed, but Genie hit a problem while replying. Check your orders before ordering again."
+      : "Genie hit a problem and could not finish that. Nothing was ordered. Please try again.";
+    await saveTurn(message, true).catch(() => undefined);
+    emit({ type: "error", message });
   } finally {
     await client?.close().catch(() => undefined);
   }

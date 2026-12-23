@@ -11,6 +11,7 @@ import {
   safeDescription,
   statusAt,
   travelMinutes,
+  isExplicitApproval,
 } from "@/lib/twiggy/rules";
 
 const dish = (veg_type: string, jain_friendly = false, allergens: string[] = []) => ({ veg_type, jain_friendly, allergens });
@@ -92,5 +93,16 @@ describe("helpers", () => {
     const a = cartFingerprint([{ dish_id: "D0002", quantity: 1, price: 10 }, { dish_id: "D0001", quantity: 2, price: 343 }]);
     expect(a).toBe("D0001:2:343,D0002:1:10");
     expect(cartFingerprint([{ dish_id: "D0001", quantity: 3, price: 343 }])).not.toBe(cartFingerprint([{ dish_id: "D0001", quantity: 2, price: 343 }]));
+  });
+});
+
+describe("chat approval wording", () => {
+  it("accepts only a whole-message plain yes", () => {
+    for (const yes of ["yes", "Yes, place it", "confirm", "go ahead please", "haan ji", "ok, place the order", "हाँ, ऑर्डर कर दो", "yes, place it for ₹2,401"]) {
+      expect([yes, isExplicitApproval(yes, 2401)]).toEqual([yes, true]);
+    }
+    for (const no of ["ok", "sure", "no", "yes?", "yes no", "don't place it", "do not confirm", "yes but less spicy", "yes, and cancel the old one", "place it tomorrow", "yes for ₹240", "yes, place it for ₹300"]) {
+      expect([no, isExplicitApproval(no, 2401)]).toEqual([no, false]);
+    }
   });
 });

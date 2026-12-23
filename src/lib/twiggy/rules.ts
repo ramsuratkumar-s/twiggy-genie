@@ -191,3 +191,113 @@ export function cartFingerprint(items: readonly { dish_id: string; quantity: num
     .map((i) => `${i.dish_id}:${i.quantity}:${i.price}`)
     .join(",");
 }
+
+// ---------- chat approval ----------
+// The chat agent may only place an order when the app itself, not the model, finds the
+// user's approval. MCP clients are not affected: they use the confirmation_id as before.
+
+/** Phrases that say yes on their own. "ok" or "sure" alone are not enough. */
+const YES_PHRASES = [
+  "yes", "yeah", "yep", "yup", "confirm", "confirmed", "i confirm", "approve", "approved", "i approve",
+  "place it", "place the order", "place order", "place my order", "place this order", "order it", "go ahead", "do it",
+  "haan", "haanji", "haan ji", "han ji", "ha ji", "confirm karo", "confirm kar do", "kar do", "kardo",
+  "order kar do", "order kardo", "place kar do", "order kar dijiye",
+  "हाँ", "हां", "कन्फर्म", "कन्फर्म करो", "कन्फर्म कर दो", "कर दो", "ऑर्डर कर दो", "ऑर्डर कर दीजिए",
+];
+/** Words that may accompany a yes without changing its meaning. */
+const YES_FILLERS = [
+  "please", "pls", "plz", "now", "genie", "thanks", "thank you", "ok", "okay", "sure", "ji", "theek hai", "thik hai",
+  "it", "the order", "my order", "this order", "for me", "जी", "ठीक है", "प्लीज़",
+];
+
+/**
+ * True only when the WHOLE message is a plain yes. Anything else in it (a negation, an
+ * edit, a question, another request) makes it not an approval. The previewed total may be
+ * repeated ("yes, place it for ₹2,401"); any other amount is not accepted.
+ */
+export function isExplicitApproval(message: string, total?: number): boolean {
+  let text = message.normalize("NFC").trim().toLowerCase();
+  if (!text || text.length > 80 || text.includes("?")) return false;
+  if (total !== undefined) {
+    const amount = `(?:${total}|${total.toLocaleString("en-IN")})`;
+    text = text.replace(new RegExp(`(?:for )?(?:₹|rs\\.? )\\s?${amount}(?![\\d,])`), " ");
+  }
+  const words = text.replace(/(?:👍|✅|🙏)/gu, " ").replace(/[.,!;:…।—–-]/g, " ").split(/\s+/).filter(Boolean);
+  const yes = new Set(YES_PHRASES.map((p) => p.normalize("NFC")));
+  const filler = new Set(YES_FILLERS.map((p) => p.normalize("NFC")));
+  // reach[i] = the best way to read the first i words: 0 not readable, 1 fillers only, 2 has a yes.
+  const reach: number[] = [1, ...words.map(() => 0)];
+  for (let i = 0; i < words.length; i++) {
+    const so_far = reach[i] ?? 0;
+    if (so_far === 0) continue;
+    for (let j = i + 1; j <= Math.min(words.length, i + 3); j++) {
+      const phrase = words.slice(i, j).join(" ");
+      const next = yes.has(phrase) ? 2 : filler.has(phrase) ? so_far : 0;
+      if (next > (reach[j] ?? 0)) reach[j] = next;
+    }
+  }
+  return reach[words.length] === 2;
+}
+
+export interface ApprovalTurn {
+  user: string;
+  tools: readonly { name: string; ok: boolean; args: Record<string, unknown>; result: unknown }[];
+  /** The turn broke off; nothing shown in or before it can be approved by the next message. */
+  failed?: boolean;
+}
+
+export interface PendingApproval {
+  confirmation_id: string;
+  total: number;
+  /** "second": the server already asked for a second approval of this same preview. */
+  stage: "first" | "second";
+}
+
+function previewsIn(turn: ApprovalTurn | undefined): PendingApproval[] {
+  if (!turn || turn.failed) return [];
+  return turn.tools.flatMap((t) => {
+    if (!t.ok || t.name !== "preview_order") return [];
+    const r = (t.result ?? {}) as { confirmation_id?: unknown; total?: unknown };
+    return typeof r.confirmation_id === "string" && typeof r.total === "number"
+      ? [{ confirmation_id: r.confirmation_id, total: r.total, stage: "first" as const }]
+      : [];
+  });
+}
+
+/**
+ * The one preview the user's NEXT message could approve, from this user's own earlier
+ * turns. Only what the latest turn put in front of them counts.
+ */
+export function pendingApproval(turns: readonly ApprovalTurn[]): PendingApproval | null {
+  const last = turns[turns.length - 1];
+  if (!last || last.failed || last.tools.some((t) => t.ok && t.name === "place_order")) return null;
+  const shown = previewsIn(last).pop();
+  if (shown) return shown;
+  // Second approval: the latest turn was a plain yes that the server answered with
+  // SECOND_APPROVAL_REQUIRED, for the preview shown in the turn just before it.
+  const asked = last.tools.find(
+    (t) => !t.ok && t.name === "place_order" && (t.result as { error?: { code?: string } } | null)?.error?.code === "SECOND_APPROVAL_REQUIRED",
+  );
+  if (!asked) return null;
+  const preview = previewsIn(turns[turns.length - 2]).pop();
+  if (!preview || preview.confirmation_id !== asked.args["confirmation_id"] || !isExplicitApproval(last.user, preview.total)) return null;
+  return { ...preview, stage: "second" };
+}
+
+export type ChatPlacement =
+  | { allow: true; confirmation_id: string; second_approval: boolean }
+  | { allow: false; code: "APPROVAL_REQUIRED"; message: string };
+
+/** Decides a place_order the model wants to make. Its own second_approval flag is ignored. */
+export function chatPlacement(userText: string, history: readonly ApprovalTurn[], confirmationId: unknown): ChatPlacement {
+  const refuse = (why: string): ChatPlacement => ({
+    allow: false,
+    code: "APPROVAL_REQUIRED",
+    message: `Not placed: ${why} Apply any change the user asked for, call preview_order, and ask them to reply "yes" to place it.`,
+  });
+  const pending = pendingApproval(history);
+  if (!pending) return refuse("there is no order preview from your previous reply waiting for approval.");
+  if (confirmationId !== pending.confirmation_id) return refuse("that confirmation is not the one the user was last shown.");
+  if (!isExplicitApproval(userText, pending.total)) return refuse("the user's message is not a plain yes.");
+  return { allow: true, confirmation_id: pending.confirmation_id, second_approval: pending.stage === "second" };
+}
