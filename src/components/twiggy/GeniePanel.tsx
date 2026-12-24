@@ -206,7 +206,7 @@ interface RecognitionLike {
 const SUGGESTIONS = [
   "Something spicy under ₹300 arriving in 30 minutes, no peanuts, I'm vegetarian",
   "Chicken biryani for two",
-  "Kuch meetha chahiye, ₹150 ke andar",
+  "Something sweet under ₹150",
 ];
 
 export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
@@ -247,6 +247,7 @@ export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
   }, [notes]);
 
   useEffect(() => {
+    if (messages.length === 0) return;
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [messages]);
 
@@ -312,7 +313,9 @@ export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
   useEffect(() => {
     if (outbox && outbox.id !== lastOutbox.current) {
       lastOutbox.current = outbox.id;
-      void send(outbox.text);
+      // Mid-reply, keep the request in the message box instead of dropping it.
+      if (busyRef.current) setDraft(outbox.text);
+      else void send(outbox.text);
     }
   }, [outbox, send]);
 
@@ -344,11 +347,20 @@ export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
   }
 
   const lastId = messages[messages.length - 1]?.id;
-  const suggestions = [...SUGGESTIONS, ...(hasCart ? ["Make it two"] : []), ...(hasUsuals ? ["Order my usual"] : [])];
+  const followUps = [...(hasCart ? ["Make it two"] : []), ...(hasUsuals ? ["Order my usual"] : [])];
+  const chips = (list: string[]) => (
+    <div className="flex flex-wrap gap-1.5">
+      {list.map((s) => (
+        <button key={s} type="button" onClick={() => void send(s)} className="max-w-full rounded-2xl border border-border bg-background px-3 py-1.5 text-left text-xs font-medium hover:bg-accent">
+          {s}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <section aria-label="Genie assistant" className="flex h-full min-h-0 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-card">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-ink px-4 py-3 text-ink-foreground">
+      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 bg-ink px-4 py-2.5 text-ink-foreground">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-saffron text-primary-foreground">
             <Sparkles className="size-4" />
@@ -374,11 +386,12 @@ export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
         </div>
       </header>
 
-      <div ref={scroller} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3" aria-live="polite">
+      <div ref={scroller} data-testid="genie-messages" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-3" aria-live="polite">
         {messages.length === 0 && (
-          <div className="px-1 pt-2">
-            <p className="font-display text-2xl font-semibold leading-tight">Namaste! Kya khaoge aaj?</p>
+          <div className="px-1 pt-1">
+            <p className="font-display text-xl font-semibold leading-tight">Hello! What are you craving today?</p>
             <p className="mt-1 text-sm text-muted-foreground">Tell me in English or Hinglish. I’ll find it, show you the bill, and wait for your yes.</p>
+            <div className="mt-3">{chips([...SUGGESTIONS, ...followUps])}</div>
           </div>
         )}
         {messages.map((m) => {
@@ -426,15 +439,7 @@ export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
       </div>
 
       <div className="border-t border-border p-2.5">
-        {!busy && (messages.length === 0 || hasCart) && (
-          <div className="scrollbar-none -mx-0.5 mb-2 flex gap-1.5 overflow-x-auto px-0.5">
-            {suggestions.map((s) => (
-              <button key={s} type="button" onClick={() => void send(s)} className="shrink-0 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent">
-                {s}
-              </button>
-            ))}
-          </div>
-        )}
+        {!busy && messages.length > 0 && hasCart && <div className="mb-2">{chips(followUps)}</div>}
         <form
           className="flex items-center gap-1.5"
           onSubmit={(e) => {

@@ -36,6 +36,14 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Only a rejected sign-in (401) ends a session. A network or server failure keeps the
+ * guest token or account session, so a passing hiccup never forces a new sign-in.
+ */
+export function isSessionExpired(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 401;
+}
+
 export async function apiFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const token = await getBearer();
   const headers = new Headers(init.headers);

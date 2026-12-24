@@ -9,6 +9,7 @@ import { CUISINES } from "@/lib/twiggy/rules";
 import type { DishView, Profile } from "@/lib/twiggy/types";
 import { cn } from "@/lib/utils";
 import { CUISINE_IMAGES, DietMark, Spice, rupees } from "./bits";
+import { CravingHero } from "./CravingHero";
 
 const route = getRouteApi("/");
 
@@ -75,7 +76,7 @@ function MenuSheet({ restaurantId, stamp, onClose }: { restaurantId: string | nu
   );
 }
 
-export function Browse({ profile }: { profile: Profile }) {
+export function Browse({ profile, onAskGenie }: { profile: Profile; onAskGenie: (text: string) => void }) {
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const filters: BrowseFilters = search;
@@ -104,10 +105,11 @@ export function Browse({ profile }: { profile: Profile }) {
 
   return (
     <section aria-label="Browse restaurants" className="min-w-0">
+      <CravingHero onPick={onAskGenie} />
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Delivering in {profile.city}</p>
-          <h1 className="mt-1 text-3xl font-semibold leading-none sm:text-4xl">What sounds good?</h1>
+          <h2 className="mt-1 text-3xl font-semibold leading-none sm:text-4xl">What sounds good?</h2>
         </div>
       </div>
 

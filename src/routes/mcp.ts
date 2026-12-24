@@ -33,7 +33,12 @@ export const Route = createFileRoute("/mcp")({
       DELETE: async () => rpcError(405, "This server is stateless: there is no session to delete.", { allow: "POST, OPTIONS" }),
       POST: async ({ request }) => {
         const { authenticate } = await import("@/lib/twiggy/auth.server");
-        const profile = await authenticate(request);
+        let profile;
+        try {
+          profile = await authenticate(request);
+        } catch {
+          return rpcError(500, "Internal server error");
+        }
         if (!profile) {
           return rpcError(401, "Unauthorized: send Authorization: Bearer <token>.", { "www-authenticate": 'Bearer realm="twiggy-mcp"' });
         }

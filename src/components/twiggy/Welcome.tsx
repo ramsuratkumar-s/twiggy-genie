@@ -1,4 +1,4 @@
-import { Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import hero from "@/assets/hero.jpg";
@@ -113,6 +113,11 @@ export function Welcome() {
 
           <div className="mt-5 rounded-3xl border border-border bg-card/60 p-5">
             <h2 className="text-lg font-semibold">Have an account?</h2>
+            <Button type="button" onClick={begin} disabled={busy} variant="outline" size="lg" className="mt-3 h-11 w-full rounded-2xl border-primary text-base font-semibold text-primary">
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <UserRound className="size-4" />}
+              Continue as guest
+            </Button>
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">No account needed. Uses the city, diet and allergies chosen above.</p>
             {sent ? (
               <p className="mt-2 text-sm text-muted-foreground">Check your inbox at {email} and open the confirmation link, then sign in here.</p>
             ) : (
@@ -161,7 +166,7 @@ export function Welcome() {
         <div className="relative hidden lg:block">
           <img src={hero} alt="An Indian feast: biryani, dosa, paneer tikka, naan and gulab jamun" width={1600} height={900} fetchPriority="high" className="aspect-[4/5] w-full rounded-[2.5rem] object-cover shadow-warm" />
           <div className="absolute -left-6 bottom-10 max-w-[15rem] rounded-2xl rounded-bl-sm bg-ink px-4 py-3 text-sm text-ink-foreground shadow-card">
-            “Kuch spicy, ₹300 ke andar, 30 minute mein.”
+            “Something spicy under ₹300, in 30 minutes.”
           </div>
           <div className="absolute -left-2 bottom-0 max-w-[16rem] translate-y-1/2 rounded-2xl rounded-tl-sm border border-border bg-card px-4 py-3 text-sm shadow-card">
             Mysore Masala Dosa, ₹272, 18 min. Shall I place it?

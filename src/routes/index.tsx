@@ -10,6 +10,7 @@ import { Welcome } from "@/components/twiggy/Welcome";
 import { DIET_LABELS, STATUS_LABELS } from "@/components/twiggy/bits";
 import { useSession } from "@/hooks/use-session";
 import { useCart, useOrderStream, useOrders, useProfile } from "@/hooks/use-twiggy";
+import { isSessionExpired } from "@/lib/twiggy/api";
 import type { OrderView } from "@/lib/twiggy/types";
 import { cn } from "@/lib/utils";
 
@@ -96,12 +97,20 @@ function OrderingApp() {
   const profile = profileQuery.data?.profile;
   const count = cart.data?.item_count ?? 0;
 
-  if (profileQuery.isError) {
+  const expired = isSessionExpired(profileQuery.error);
+  if (expired || (profileQuery.isError && !profileQuery.data)) {
     return (
       <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <h1 className="text-2xl font-semibold">Your session has ended</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">Please start again to keep ordering.</p>
-        <Button onClick={() => void signOut()}>Start again</Button>
+        <h1 className="text-2xl font-semibold">{expired ? "Your session has ended" : "We couldn’t load your account"}</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          {expired ? "Please start again to keep ordering." : "You are still signed in. Check your connection and try again."}
+        </p>
+        <Button onClick={() => void profileQuery.refetch()} disabled={profileQuery.isFetching}>
+          Try again
+        </Button>
+        <Button variant="ghost" className="text-muted-foreground" onClick={() => void signOut()}>
+          {expired ? "Start again" : status === "guest" ? "End session" : "Sign out"}
+        </Button>
       </div>
     );
   }
@@ -147,9 +156,9 @@ function OrderingApp() {
       </header>
 
       <div className="mx-auto max-w-[1500px] gap-5 px-4 pb-24 pt-5 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_390px] lg:pb-6 xl:grid-cols-[minmax(0,1fr)_390px_320px]">
-        <div className={cn(tab !== "browse" && "hidden lg:block")}>{profile && <Browse profile={profile} />}</div>
+        <div className={cn(tab !== "browse" && "hidden lg:block")}>{profile && <Browse profile={profile} onAskGenie={askGenie} />}</div>
         <div className="lg:sticky lg:top-[5.25rem] lg:flex lg:h-[calc(100dvh-6.5rem)] lg:flex-col lg:gap-4 xl:contents">
-          <div className={cn("h-[calc(100dvh-10.5rem)] min-h-0 lg:h-auto lg:flex-1 xl:sticky xl:top-[5.25rem] xl:h-[calc(100dvh-6.5rem)] xl:flex-none", tab !== "genie" && "hidden lg:block")}>
+          <div className={cn("h-[min(34rem,calc(100dvh-10.5rem))] min-h-0 lg:h-auto lg:max-h-[34rem] lg:flex-1 xl:sticky xl:top-[5.25rem] xl:h-[min(34rem,calc(100dvh-6.5rem))] xl:flex-none xl:self-start", tab !== "genie" && "hidden lg:block")}>
             <GeniePanel notes={notes} outbox={outbox} hasCart={count > 0} hasUsuals={(profileQuery.data?.usuals.length ?? 0) > 0} />
           </div>
           <div className={cn("min-h-0 lg:max-h-[45%] lg:overflow-y-auto xl:sticky xl:top-[5.25rem] xl:max-h-[calc(100dvh-6.5rem)] xl:self-start", tab !== "cart" && "hidden lg:block")}>
