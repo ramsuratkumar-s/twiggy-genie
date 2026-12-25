@@ -9,6 +9,7 @@ import { CfWorkerJsonSchemaValidator } from "@modelcontextprotocol/sdk/validatio
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { buildMcpServer } from "@/lib/mcp/server.server";
 import { getCart, getUsuals, listOrders } from "@/lib/twiggy/commerce.server";
+import { MESSAGES, type Locale } from "@/lib/twiggy/i18n";
 import { chatPlacement, pendingApproval } from "@/lib/twiggy/rules";
 import type { Profile } from "@/lib/twiggy/types";
 import { GENIE_MODEL, GENIE_PRICING, GENIE_SYSTEM_PROMPT } from "./prompt";
@@ -122,7 +123,13 @@ function digestLine(t: ToolRecord): string {
   }
 }
 
-async function buildContext(profile: Profile, history: StoredTurn[]): Promise<string> {
+const REPLY_LANGUAGE: Record<Locale, string> = {
+  en: "English. If the user clearly writes in Hindi, Hinglish or Tamil, mirror them",
+  hi: "Hinglish (Hindi in Roman script); use Devanagari Hindi only if the user writes in Devanagari",
+  ta: "Tamil, in Tamil script; keep dish and restaurant names as written",
+};
+
+async function buildContext(profile: Profile, history: StoredTurn[], locale: Locale): Promise<string> {
   const [cart, usuals, orders] = await Promise.all([getCart(profile), getUsuals(profile), listOrders(profile, 3)]);
   const cartText = cart.restaurant
     ? `${cart.restaurant.name} (${cart.restaurant.id}): ` +
@@ -141,10 +148,11 @@ async function buildContext(profile: Profile, history: StoredTurn[]): Promise<st
     `Usuals: ${usuals.length ? usuals.map((u) => `${u.dish_id} ${u.name} from ${u.restaurant_name} (${u.restaurant_id}), ordered ${u.times_ordered}x`).join("; ") : "none yet"}`,
     `Recent orders: ${orders.length ? orders.map((o) => `${o.order_id} ${o.status} ₹${o.total} from ${o.restaurant.name}`).join("; ") : "none"}`,
     `Earlier turns in this conversation: ${history.length}`,
+    `Reply language: ${REPLY_LANGUAGE[locale]}. To approve a preview the user can press the button or reply "${MESSAGES[locale].yesPhrase}".`,
   ].join("\n");
 }
 
-export async function runGenieTurn(profile: Profile, userText: string, emit: (event: AgentEvent) => void): Promise<void> {
+export async function runGenieTurn(profile: Profile, userText: string, emit: (event: AgentEvent) => void, locale: Locale = "en"): Promise<void> {
   const started = Date.now();
   const stats: TurnStats = {
     model: GENIE_MODEL,
@@ -194,7 +202,7 @@ export async function runGenieTurn(profile: Profile, userText: string, emit: (ev
       if (turn.digest) input.push({ role: "developer", content: `Tool activity during that turn:\n${turn.digest}` });
       if (turn.assistant) input.push({ role: "assistant", content: turn.assistant });
     }
-    input.push({ role: "developer", content: await buildContext(profile, history) });
+    input.push({ role: "developer", content: await buildContext(profile, history, locale) });
     input.push({ role: "user", content: userText });
 
     // Order gate state for this turn: one placement attempt, and nothing more to preview

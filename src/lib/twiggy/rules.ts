@@ -203,11 +203,12 @@ const YES_PHRASES = [
   "haan", "haanji", "haan ji", "han ji", "ha ji", "confirm karo", "confirm kar do", "kar do", "kardo",
   "order kar do", "order kardo", "place kar do", "order kar dijiye",
   "हाँ", "हां", "कन्फर्म", "कन्फर्म करो", "कन्फर्म कर दो", "कर दो", "ऑर्डर कर दो", "ऑर्डर कर दीजिए",
+  "ஆம்", "ஆமாம்", "உறுதி செய்", "உறுதி செய்யுங்கள்", "ஆர்டர் செய்", "ஆர்டர் செய்யுங்கள்",
 ];
 /** Words that may accompany a yes without changing its meaning. */
 const YES_FILLERS = [
   "please", "pls", "plz", "now", "genie", "thanks", "thank you", "ok", "okay", "sure", "ji", "theek hai", "thik hai",
-  "it", "the order", "my order", "this order", "for me", "जी", "ठीक है", "प्लीज़",
+  "it", "the order", "my order", "this order", "for me", "जी", "ठीक है", "प्लीज़", "தயவுசெய்து",
 ];
 
 /**
