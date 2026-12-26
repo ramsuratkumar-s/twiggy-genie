@@ -8,3 +8,6 @@
 | Unit rules | No server | `bun run test` | 22/22 |
 
 The 40-intent evaluation was not rerun; `summary.md` is from before the chat approval gate and language changes.
+| Tamil on a 390px screen (welcome, home, cart, confirm, tracker, chat), language and guest session after reload, editable voice draft with nothing sent, unsupported-mic and read-aloud fallbacks | Real browser (headless Chromium); **stubbed** speech recogniser, no real microphone or voices | `python3 scripts/check-tamil-voice.py` | passed, no horizontal overflow. Afterwards the app name was found clipped in the header and the Tamil tracker step labels broke mid-word; both were then adjusted |
+
+Not tested: a physical microphone, audible speech, a published site, native-speaker review.

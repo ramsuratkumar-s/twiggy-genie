@@ -5,16 +5,18 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/lib/twiggy/api";
 import type { OrderView } from "@/lib/twiggy/types";
 import { cn } from "@/lib/utils";
-import { STATUS_LABELS, rupees } from "./bits";
+import { rupees } from "./bits";
+import { useLocale } from "./LanguageSelect";
 
 const ICONS = [Receipt, Check, ChefHat, Bike, PackageCheck];
 
 export function OrderTracker({ order }: { order: OrderView }) {
+  const { locale, m } = useLocale();
   const queryClient = useQueryClient();
   const cancel = useMutation({
     mutationFn: () => api<{ order: OrderView }>(`/api/orders/${order.order_id}/cancel`, { method: "POST" }),
     onSuccess: () => {
-      toast.success(`Order ${order.order_id} cancelled`);
+      toast.success(m.orderCancelledToast(order.order_id));
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
     },
@@ -27,11 +29,11 @@ export function OrderTracker({ order }: { order: OrderView }) {
         <div className="min-w-0">
           <p className="text-[0.7rem] font-semibold uppercase tracking-[0.16em] text-primary-glow">{order.order_id}</p>
           <h3 className="truncate text-lg font-semibold" aria-live="polite">
-            {STATUS_LABELS[order.status]}
+            {m.status[order.status]}
           </h3>
           <p className="truncate text-xs text-ink-foreground/70">
             {order.restaurant.name} · {rupees(order.total)}
-            {!cancelled && order.status !== "DELIVERED" ? ` · about ${order.minutes_remaining} min` : ""}
+            {!cancelled && order.status !== "DELIVERED" ? ` · ${m.aboutMin(order.minutes_remaining)}` : ""}
           </p>
         </div>
         {order.status === "DELIVERED" && <CircleCheck className="size-6 text-primary-glow" />}
@@ -41,11 +43,11 @@ export function OrderTracker({ order }: { order: OrderView }) {
           {order.timeline.map((step, i) => {
             const Icon = ICONS[i] ?? Check;
             return (
-              <li key={step.status} className="flex flex-col items-center gap-1 text-center">
+              <li key={step.status} className="flex min-w-0 flex-col items-center gap-1 text-center">
                 <span className={cn("h-1 w-full rounded-full", step.reached ? "bg-primary-glow" : "bg-ink-foreground/15")} />
                 <Icon className={cn("size-4", step.reached ? "text-primary-glow" : "text-ink-foreground/35")} />
-                <span className={cn("text-[0.6rem] leading-tight", step.reached ? "text-ink-foreground" : "text-ink-foreground/45")}>
-                  {step.status.replace(/_/g, " ").toLowerCase()}
+                <span className={cn("max-w-full text-[0.6rem] leading-tight wrap-anywhere", locale === "ta" && "sr-only", step.reached ? "text-ink-foreground" : "text-ink-foreground/45")}>
+                  {locale === "en" ? step.status.replace(/_/g, " ").toLowerCase() : m.status[step.status]}
                 </span>
               </li>
             );
@@ -54,7 +56,7 @@ export function OrderTracker({ order }: { order: OrderView }) {
       )}
       {order.cancellable && (
         <Button variant="ghost" size="sm" disabled={cancel.isPending} onClick={() => cancel.mutate()} className="mt-2 h-8 w-full rounded-full text-ink-foreground/80 hover:bg-ink-foreground/10 hover:text-ink-foreground">
-          Cancel order
+          {m.cancelOrder}
         </Button>
       )}
     </section>

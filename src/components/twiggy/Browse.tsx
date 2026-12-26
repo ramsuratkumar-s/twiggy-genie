@@ -9,6 +9,7 @@ import { CUISINES } from "@/lib/twiggy/rules";
 import type { DishView, Profile } from "@/lib/twiggy/types";
 import { cn } from "@/lib/utils";
 import { CUISINE_IMAGES, DietMark, Spice, rupees } from "./bits";
+import { useLocale } from "./LanguageSelect";
 import { CravingHero } from "./CravingHero";
 
 const route = getRouteApi("/");
@@ -77,6 +78,7 @@ function MenuSheet({ restaurantId, stamp, onClose }: { restaurantId: string | nu
 }
 
 export function Browse({ profile, onAskGenie }: { profile: Profile; onAskGenie: (text: string) => void }) {
+  const { m } = useLocale();
   const search = route.useSearch();
   const navigate = route.useNavigate();
   const filters: BrowseFilters = search;
@@ -97,10 +99,10 @@ export function Browse({ profile, onAskGenie }: { profile: Profile; onAskGenie: 
   const toggle = (key: "veg" | "spicy" | "fast" | "top") =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, [key]: prev[key] ? undefined : true }), replace: true });
   const chips: { key: "veg" | "spicy" | "fast" | "top"; label: string }[] = [
-    { key: "veg", label: "Pure veg" },
-    { key: "spicy", label: "Spicy" },
-    { key: "fast", label: "Under 30 min" },
-    { key: "top", label: "Rated 4.3+" },
+    { key: "veg", label: m.pureVeg },
+    { key: "spicy", label: m.spicy },
+    { key: "fast", label: m.under30 },
+    { key: "top", label: m.rated },
   ];
 
   return (
@@ -108,8 +110,8 @@ export function Browse({ profile, onAskGenie }: { profile: Profile; onAskGenie: 
       <CravingHero onPick={onAskGenie} />
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Delivering in {profile.city}</p>
-          <h2 className="mt-1 text-3xl font-semibold leading-none sm:text-4xl">What sounds good?</h2>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">{m.deliveringIn(profile.city)}</p>
+          <h2 className="mt-1 text-3xl font-semibold leading-none sm:text-4xl">{m.whatSounds}</h2>
         </div>
       </div>
 
@@ -138,7 +140,7 @@ export function Browse({ profile, onAskGenie }: { profile: Profile; onAskGenie: 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <div className="relative min-w-[12rem] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="Search dishes or restaurants" aria-label="Search dishes or restaurants" className="h-10 rounded-full bg-card pl-9 pr-9" />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={m.searchPlaceholder} aria-label={m.searchPlaceholder} className="h-10 rounded-full bg-card pl-9 pr-9" />
           {text && (
             <button type="button" aria-label="Clear search" onClick={() => setText("")} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-muted-foreground hover:bg-muted">
               <X className="size-3.5" />
@@ -168,7 +170,7 @@ export function Browse({ profile, onAskGenie }: { profile: Profile; onAskGenie: 
             search.under ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-accent",
           )}
         >
-          Under ₹300
+          {m.under300}
         </button>
       </div>
 

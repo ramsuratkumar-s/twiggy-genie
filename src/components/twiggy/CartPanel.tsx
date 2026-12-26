@@ -8,7 +8,9 @@ import { useCart, useCartChange } from "@/hooks/use-twiggy";
 import { ApiError, api } from "@/lib/twiggy/api";
 import type { CartView, OrderPreview, OrderView, Usual } from "@/lib/twiggy/types";
 import { DietMark, rupees } from "./bits";
+import { useLocale } from "./LanguageSelect";
 import { OrderTracker } from "./OrderTracker";
+import { localizeWarning } from "@/lib/twiggy/i18n";
 
 interface Props {
   orders: OrderView[];
@@ -17,6 +19,7 @@ interface Props {
 }
 
 export function CartPanel({ orders, usuals, onAskGenie }: Props) {
+  const { m } = useLocale();
   const queryClient = useQueryClient();
   const cart = useCart();
   const change = useCartChange();
@@ -44,7 +47,7 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
       }),
     onSuccess: (data) => {
       setPreview(null);
-      toast.success(`Order ${data.order.order_id} placed`);
+      toast.success(m.orderPlacedToast(data.order.order_id));
       void queryClient.invalidateQueries({ queryKey: ["cart"] });
       void queryClient.invalidateQueries({ queryKey: ["orders"] });
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
@@ -64,7 +67,7 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
   const recent = orders.slice(0, 2);
 
   return (
-    <aside aria-label="Your cart" className="flex min-h-0 flex-col gap-3">
+    <aside aria-label={m.yourCart} className="flex min-h-0 flex-col gap-3">
       {recent.map((o) => (
         <OrderTracker key={o.order_id} order={o} />
       ))}
@@ -72,13 +75,13 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
         <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 pt-4">
           <div className="min-w-0">
             <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <ShoppingBag className="size-4 shrink-0 text-primary" /> Your cart
+              <ShoppingBag className="size-4 shrink-0 text-primary" /> {m.yourCart}
             </h2>
-            {data?.restaurant && <p className="truncate text-xs text-muted-foreground">from {data.restaurant.name}</p>}
+            {data?.restaurant && <p className="truncate text-xs text-muted-foreground">{m.from(data.restaurant.name)}</p>}
           </div>
           {data && data.items.length > 0 && (
             <Button variant="ghost" size="sm" className="h-8 text-muted-foreground" onClick={() => clear.mutate()} disabled={clear.isPending}>
-              Clear
+              {m.clear}
             </Button>
           )}
         </header>
@@ -86,10 +89,10 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
         {cart.isLoading && <Loader2 className="mx-auto my-8 size-5 animate-spin text-muted-foreground" />}
         {data && data.items.length === 0 && (
           <div className="px-4 pb-5 pt-3">
-            <p className="text-sm text-muted-foreground">Empty for now. Add a dish, or just tell Genie what you feel like.</p>
+            <p className="text-sm text-muted-foreground">{m.emptyCart}</p>
             {usuals.length > 0 && (
               <div className="mt-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Your usuals</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">{m.usuals}</p>
                 <ul className="mt-1.5 grid gap-1.5">
                   {usuals.slice(0, 3).map((u) => (
                     <li key={u.dish_id}>
@@ -123,7 +126,7 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
                       <span className="truncate text-sm font-medium">{item.name}</span>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {rupees(item.unit_price)} each · <span className="font-semibold text-foreground">{rupees(item.line_total)}</span>
+                      {rupees(item.unit_price)} {m.each} · <span className="font-semibold text-foreground">{rupees(item.line_total)}</span>
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center rounded-full border border-border">
@@ -155,24 +158,24 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
             <div className="border-t border-border px-4 pb-4 pt-3">
               {data.warnings.map((w) => (
                 <p key={w} className="mb-1.5 flex items-start gap-1.5 text-xs text-chili">
-                  <TriangleAlert className="mt-px size-3.5 shrink-0" /> {w}
+                  <TriangleAlert className="mt-px size-3.5 shrink-0" /> {localizeWarning(m, w)}
                 </p>
               ))}
               <div className="flex items-baseline justify-between">
-                <span className="text-sm text-muted-foreground">Total</span>
+                <span className="text-sm text-muted-foreground">{m.total}</span>
                 <span className="font-display text-2xl font-semibold">{rupees(data.total)}</span>
               </div>
               {data.eta_minutes !== null && (
                 <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                  <Clock className="size-3" /> Arrives in about {data.eta_minutes} min
+                  <Clock className="size-3" /> {m.arrivesIn(data.eta_minutes)}
                 </p>
               )}
               <Button className="mt-3 h-11 w-full rounded-2xl bg-saffron font-semibold shadow-warm hover:opacity-95" onClick={() => makePreview.mutate()} disabled={makePreview.isPending}>
                 {makePreview.isPending && <Loader2 className="size-4 animate-spin" />}
-                Review order
+                {m.reviewOrder}
               </Button>
-              <Button variant="ghost" className="mt-1 h-9 w-full rounded-2xl text-primary" onClick={() => onAskGenie("Preview my cart")}>
-                <Sparkles className="size-3.5" /> Ask Genie to check it
+              <Button variant="ghost" className="mt-1 h-9 w-full rounded-2xl text-primary" onClick={() => onAskGenie(m.previewMyCart)}>
+                <Sparkles className="size-3.5" /> {m.askCheck}
               </Button>
             </div>
           </>
@@ -182,11 +185,11 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
       <Dialog open={preview !== null} onOpenChange={(open) => !open && setPreview(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="font-display text-2xl">{needsSecond ? "Approve once more" : "Review your order"}</DialogTitle>
+            <DialogTitle className="font-display text-2xl">{needsSecond ? m.approveMore : m.reviewTitle}</DialogTitle>
             <DialogDescription>
               {needsSecond
-                ? `This order is ${rupees(preview?.total ?? 0)}, which is above ₹2,000. Please confirm the amount a second time.`
-                : `From ${preview?.restaurant.name ?? ""}, delivered to ${preview?.delivery_address ?? ""}. This quote is valid for five minutes.`}
+                ? m.secondAsk(rupees(preview?.total ?? 0))
+                : m.reviewNote(preview?.restaurant.name ?? "", preview?.delivery_address ?? "")}
             </DialogDescription>
           </DialogHeader>
           {preview && (
@@ -202,23 +205,23 @@ export function CartPanel({ orders, usuals, onAskGenie }: Props) {
                 ))}
               </ul>
               <div className="mt-2 flex items-baseline justify-between border-t border-border pt-2">
-                <span className="text-sm text-muted-foreground">Total · about {preview.eta_minutes} min</span>
+                <span className="text-sm text-muted-foreground">{m.totalAbout(preview.eta_minutes)}</span>
                 <span className="font-display text-2xl font-semibold">{rupees(preview.total)}</span>
               </div>
               {preview.warnings.map((w) => (
                 <p key={w} className="mt-1.5 flex items-start gap-1.5 text-xs text-chili">
-                  <TriangleAlert className="mt-px size-3.5 shrink-0" /> {w}
+                  <TriangleAlert className="mt-px size-3.5 shrink-0" /> {localizeWarning(m, w)}
                 </p>
               ))}
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPreview(null)}>
-              Not now
+              {m.notNow}
             </Button>
             <Button className="bg-saffron font-semibold" disabled={place.isPending} onClick={() => place.mutate(needsSecond)}>
               {place.isPending && <Loader2 className="size-4 animate-spin" />}
-              {needsSecond ? `Yes, approve ${rupees(preview?.total ?? 0)}` : "Place order"}
+              {needsSecond ? m.approveAmount(rupees(preview?.total ?? 0)) : m.placeOrder}
             </Button>
           </DialogFooter>
         </DialogContent>

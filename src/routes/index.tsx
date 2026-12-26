@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Browse } from "@/components/twiggy/Browse";
 import { CartPanel } from "@/components/twiggy/CartPanel";
 import { GeniePanel, type GenieNote } from "@/components/twiggy/GeniePanel";
+import { LanguageSelect, useLocale } from "@/components/twiggy/LanguageSelect";
 import { ProfileSheet } from "@/components/twiggy/ProfileSheet";
 import { Welcome } from "@/components/twiggy/Welcome";
-import { DIET_LABELS, STATUS_LABELS } from "@/components/twiggy/bits";
 import { useSession } from "@/hooks/use-session";
 import { useCart, useOrderStream, useOrders, useProfile } from "@/hooks/use-twiggy";
 import { isSessionExpired } from "@/lib/twiggy/api";
@@ -71,6 +71,7 @@ type Tab = "browse" | "genie" | "cart";
 
 function OrderingApp() {
   const { status, email, signOut } = useSession();
+  const { m } = useLocale();
   const profileQuery = useProfile();
   const cart = useCart();
   const orders = useOrders();
@@ -84,9 +85,9 @@ function OrderingApp() {
     setNotes((current) => {
       const id = `${order.order_id}:${order.status}`;
       if (current.some((n) => n.id === id)) return current;
-      return [...current, { id, text: `${order.order_id}: ${STATUS_LABELS[order.status] ?? order.status}` }];
+      return [...current, { id, text: `${order.order_id}: ${m.status[order.status] ?? order.status}` }];
     });
-  }, []);
+  }, [m]);
   useOrderStream(active?.order_id ?? null, onStatus);
 
   const askGenie = useCallback((text: string) => {
@@ -116,9 +117,9 @@ function OrderingApp() {
   }
 
   const tabs: { id: Tab; label: string; icon: typeof Sparkles }[] = [
-    { id: "browse", label: "Browse", icon: UtensilsCrossed },
-    { id: "genie", label: "Genie", icon: Sparkles },
-    { id: "cart", label: "Cart", icon: ShoppingBag },
+    { id: "browse", label: m.browse, icon: UtensilsCrossed },
+    { id: "genie", label: m.genie, icon: Sparkles },
+    { id: "cart", label: m.cart, icon: ShoppingBag },
   ];
 
   return (
@@ -126,7 +127,7 @@ function OrderingApp() {
       <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
         <div className="mx-auto grid h-16 max-w-[1500px] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-saffron text-primary-foreground">
+            <span className="hidden size-9 shrink-0 items-center justify-center rounded-xl bg-saffron text-primary-foreground sm:flex">
               <Sparkles className="size-4" />
             </span>
             <div className="min-w-0">
@@ -140,16 +141,17 @@ function OrderingApp() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
+            <LanguageSelect />
             {profile && (
               <Button variant="outline" size="sm" className="h-9 rounded-full" onClick={() => setProfileOpen(true)} aria-label="Edit your profile">
                 <UserRound className="size-4" />
-                <span className="hidden sm:inline">{DIET_LABELS[profile.diet]}</span>
-                {profile.allergens.length > 0 && <span className="hidden text-chili sm:inline">· {profile.allergens.length} allergies</span>}
+                <span className="hidden sm:inline">{m.diet[profile.diet]}</span>
+                {profile.allergens.length > 0 && <span className="hidden text-chili sm:inline">· {m.allergies(profile.allergens.length)}</span>}
               </Button>
             )}
-            <Button variant="ghost" size="sm" className="h-9 rounded-full text-muted-foreground" onClick={() => void signOut()} aria-label={status === "guest" ? "End guest session" : `Sign out ${email ?? ""}`}>
+            <Button variant="ghost" size="sm" className="h-9 rounded-full text-muted-foreground" onClick={() => void signOut()} aria-label={status === "guest" ? m.endSession : `${m.signOut} ${email ?? ""}`}>
               <LogOut className="size-4" />
-              <span className="hidden md:inline">{status === "guest" ? "End session" : "Sign out"}</span>
+              <span className="hidden md:inline">{status === "guest" ? m.endSession : m.signOut}</span>
             </Button>
           </div>
         </div>

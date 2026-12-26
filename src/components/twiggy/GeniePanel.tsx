@@ -8,7 +8,7 @@ import { SPEECH_LANG, localizeWarning, speechLangFor, type Messages } from "@/li
 import type { CartLine, OrderPreview } from "@/lib/twiggy/types";
 import { cn } from "@/lib/utils";
 import { rupees } from "./bits";
-import { LanguageSelect, useLocale } from "./LanguageSelect";
+import { useLocale } from "./LanguageSelect";
 
 interface ToolView {
   id: string;
@@ -428,7 +428,6 @@ export function GeniePanel({ notes, outbox, hasCart, hasUsuals }: Props) {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-0.5">
-          <LanguageSelect />
           <button type="button" onClick={toggleSpeak} aria-pressed={speak} aria-label={speak ? m.stopReading : m.readAloud} title={speak ? m.stopReading : m.readAloud} className="flex size-8 items-center justify-center rounded-full hover:bg-ink-foreground/10">
             {speak ? <Volume2 className="size-4" /> : <VolumeX className="size-4 opacity-60" />}
           </button>

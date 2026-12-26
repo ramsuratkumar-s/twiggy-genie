@@ -2,6 +2,7 @@ import { Loader2, Sparkles, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import hero from "@/assets/hero.jpg";
+import { LanguageSelect, useLocale } from "./LanguageSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,12 +12,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSession } from "@/hooks/use-session";
 import { supabase } from "@/integrations/supabase/client";
 import { CITIES, DIETS, KNOWN_ALLERGENS } from "@/lib/twiggy/rules";
-import { ALLERGEN_LABELS, DIET_LABELS } from "./bits";
 
 export function Welcome() {
   const { startGuest } = useSession();
   const [city, setCity] = useState<string>("Bengaluru");
   const [diet, setDiet] = useState<string>("veg");
+  const { m } = useLocale();
   const [allergens, setAllergens] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
@@ -29,7 +30,7 @@ export function Welcome() {
     try {
       await startGuest({ diet, allergens, city, budget: null });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not start. Please try again.");
+      toast.error(error instanceof Error ? error.message : m.couldNotStart);
       setBusy(false);
     }
   }
@@ -57,19 +58,20 @@ export function Welcome() {
             <span className="flex size-8 items-center justify-center rounded-xl bg-saffron text-primary-foreground">
               <Sparkles className="size-4" />
             </span>
-            Twiggy Genie
+            <span className="min-w-0 flex-1 truncate">Twiggy Genie</span>
+            <LanguageSelect />
           </div>
           <h1 className="mt-5 text-5xl font-semibold leading-[0.95] text-foreground sm:text-6xl lg:text-7xl">
-            Say what you’re <em className="text-primary">craving.</em>
+            {m.sayStart} <em className="text-primary">{m.sayAccent}</em>
           </h1>
           <p className="mt-4 max-w-md text-base text-muted-foreground sm:text-lg">
-            Genie finds it, checks it against your diet and allergies, shows you the bill, and orders only when you say yes.
+            {m.intro}
           </p>
 
           <div className="mt-7 rounded-3xl border border-border bg-card p-5 shadow-card sm:p-6">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="grid content-start gap-1.5">
-                <Label htmlFor="welcome-city">Deliver in</Label>
+                <Label htmlFor="welcome-city">{m.deliverIn}</Label>
                 <Select value={city} onValueChange={setCity}>
                   <SelectTrigger id="welcome-city" className="w-full">
                     <SelectValue />
@@ -84,47 +86,47 @@ export function Welcome() {
                 </Select>
               </div>
               <div className="grid gap-1.5">
-                <Label>I eat</Label>
+                <Label>{m.iEat}</Label>
                 <ToggleGroup type="single" value={diet} onValueChange={(v) => v && setDiet(v)} variant="outline" className="grid w-full grid-cols-2 gap-1.5">
                   {DIETS.map((d) => (
                     <ToggleGroupItem key={d} value={d} className="h-9 rounded-lg text-xs data-[state=on]:border-primary data-[state=on]:bg-accent">
-                      {DIET_LABELS[d]}
+                      {m.diet[d]}
                     </ToggleGroupItem>
                   ))}
                 </ToggleGroup>
               </div>
             </div>
             <div className="mt-4 grid gap-1.5">
-              <Label>Allergic to</Label>
+              <Label>{m.allergicTo}</Label>
               <ToggleGroup type="multiple" value={allergens} onValueChange={setAllergens} variant="outline" className="flex flex-wrap justify-start gap-1.5">
                 {KNOWN_ALLERGENS.map((a) => (
                   <ToggleGroupItem key={a} value={a} className="h-8 rounded-full px-3 text-xs data-[state=on]:border-chili data-[state=on]:bg-chili/10 data-[state=on]:text-chili">
-                    {ALLERGEN_LABELS[a]}
+                    {m.allergen[a]}
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
             </div>
             <Button onClick={begin} disabled={busy} size="lg" className="mt-5 h-12 w-full rounded-2xl bg-saffron text-base font-semibold shadow-warm hover:opacity-95">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
-              Start ordering
+              {m.start}
             </Button>
-            <p className="mt-2 text-center text-xs text-muted-foreground">Starts a guest session on this device. Orders here are simulated: nothing is charged or delivered.</p>
+            <p className="mt-2 text-center text-xs text-muted-foreground">{m.startNote}</p>
           </div>
 
           <div className="mt-5 rounded-3xl border border-border bg-card/60 p-5">
-            <h2 className="text-lg font-semibold">Have an account?</h2>
+            <h2 className="text-lg font-semibold">{m.haveAccount}</h2>
             <Button type="button" onClick={begin} disabled={busy} variant="outline" size="lg" className="mt-3 h-11 w-full rounded-2xl border-primary text-base font-semibold text-primary">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <UserRound className="size-4" />}
-              Continue as guest
+              {m.guest}
             </Button>
-            <p className="mt-1.5 text-center text-xs text-muted-foreground">No account needed. Uses the city, diet and allergies chosen above.</p>
+            <p className="mt-1.5 text-center text-xs text-muted-foreground">{m.guestNote}</p>
             {sent ? (
-              <p className="mt-2 text-sm text-muted-foreground">Check your inbox at {email} and open the confirmation link, then sign in here.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{m.checkInbox(email)}</p>
             ) : (
               <Tabs defaultValue="in" className="mt-3">
                 <TabsList className="grid w-full grid-cols-2">
-                  <TabsTrigger value="in">Sign in</TabsTrigger>
-                  <TabsTrigger value="up">Create account</TabsTrigger>
+                  <TabsTrigger value="in">{m.signIn}</TabsTrigger>
+                  <TabsTrigger value="up">{m.createAccount}</TabsTrigger>
                 </TabsList>
                 {(["in", "up"] as const).map((mode) => (
                   <TabsContent key={mode} value={mode}>
@@ -136,11 +138,11 @@ export function Welcome() {
                       }}
                     >
                       <div className="grid gap-1.5">
-                        <Label htmlFor={`email-${mode}`}>Email</Label>
+                        <Label htmlFor={`email-${mode}`}>{m.email}</Label>
                         <Input id={`email-${mode}`} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
                       </div>
                       <div className="grid gap-1.5">
-                        <Label htmlFor={`password-${mode}`}>Password</Label>
+                        <Label htmlFor={`password-${mode}`}>{m.password}</Label>
                         <Input
                           id={`password-${mode}`}
                           type="password"
@@ -153,7 +155,7 @@ export function Welcome() {
                       </div>
                       <Button type="submit" variant="secondary" disabled={authBusy}>
                         {authBusy && <Loader2 className="size-4 animate-spin" />}
-                        {mode === "in" ? "Sign in" : "Create account"}
+                        {mode === "in" ? m.signIn : m.createAccount}
                       </Button>
                     </form>
                   </TabsContent>
