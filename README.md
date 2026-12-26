@@ -1,5 +1,26 @@
 # Twiggy Genie
 
+**Public demo:** https://twiggy-genie.lovable.app/
+
+**Public MCP endpoint:** https://twiggy-genie.lovable.app/mcp (fresh evaluator tokens via `POST /api/eval/token`).
+
+**Competition release, 26 December 2026.** Built by Ramsuratkumar S with AI-assisted development. The repository retains the authentic Lovable project commits created during the challenge, plus its original platform template.
+
+- Final application revision tested: `52803ee4fd4da846cfb069aa3b0abebc10197d9b`.
+- Private development: 22 quick and 49 integration tests passed; real-model Hinglish confirmation logs and simulated browser speech checks are in [pre-submission-results.md](eval/pre-submission-results.md).
+- Published verification: site loaded, guest session persisted after refresh, fresh eval token issued, official MCP Inspector listed all eight tools, and an independent external HTTP client completed menu, add, preview, simulated placement, duplicate-confirmation rejection, tracking and cancellation. Real Hinglish chat refused a two-portion cart edit over a hard budget; bare yes did not place an order; a fresh preview and explicit yes placed exactly one simulated order.
+- **Live 40-intent run: 35/40 (87.5%)**, zero recorded constraint violations and zero orders placed without confirmation. [Live summary](eval/live-2026-12-26-summary.md) | [Raw results](eval/live-2026-12-26-results.json). Five late intents failed with AI service errors when the workspace's monthly AI grant reached zero. This is the complete run, not a rerun or a perfect-score claim. The Lovable dashboard showed the free grant renewing on Dec 27; hosted AI must be rechecked after renewal or a credit top-up.
+- The main screens support English, Hinglish and Tamil, with editable voice transcripts and optional read-aloud. Some menu/profile strings remain English. A physical microphone, audible speech and a fresh live email-confirmation flow remain unverified.
+
+To run the same evaluation without local service credentials, use Bun from the repository root:
+
+```bash
+TWIGGY_BASE_URL=https://twiggy-genie.lovable.app bun run eval
+```
+
+The evaluator creates isolated simulated users; no actual food is ordered or charged. Run credits are separate from build credits; AI availability depends on the hosting workspace balance.
+
+
 A food-ordering assistant for the India AI Open, AI Engineer challenge. Three pieces share one server-side policy:
 
 1. **Commerce API** (`/api/*`): accounts, profile, restaurant search, menus, cart, order preview/place, tracking, cancellation.
@@ -8,7 +29,7 @@ A food-ordering assistant for the India AI Open, AI Engineer challenge. Three pi
 
 All ordering is simulated. Nothing is charged, purchased or delivered.
 
-## Status: what was verified, and what was not
+## Historical development verification (21 Dec)
 
 Verified in this workspace against the running dev server (`http://localhost:8080`) on 21 Dec 2026:
 
@@ -24,14 +45,13 @@ Verified in this workspace against the running dev server (`http://localhost:808
 
 Not verified, or not built:
 
-- **Published hosting.** The app is unpublished on purpose. Everything above ran on the dev server (Node). The published runtime is a Worker; the code avoids Node-only APIs and uses the Worker-safe JSON Schema validator, but no request has been served from a published build. Until it is published, `/api/eval/token` and `/mcp` are not reachable by an outside evaluator.
 - **Email sign-up in the browser.** The sign-in and create-account forms exist and call the auth service; sign-up needs the emailed confirmation link, which was not exercised. The server side of account sign-in was verified with a platform test account (table above). No password-reset page and no social sign-in were built.
-- **Voice.** Speech input and spoken replies use the browser's Web Speech API (Chrome, Edge, Safari). The buttons and wiring exist; recognition quality was not tested, since the headless browser has no microphone. Firefox has no speech recognition, so the mic button is hidden there.
-- **Hinglish.** Genie is instructed to mirror English, Hindi or Hinglish. One Hinglish prompt ships as a suggestion chip; there is no measured Hinglish eval.
+- **Voice.** Browser speech recognition fills an editable draft and never auto-sends it; speech synthesis is opt-in, with unavailable/permission fallbacks. The latest private test used a stubbed recognizer. Physical microphone and audible voice quality remain unverified.
+- **Languages.** English, Hinglish and Tamil chat and main-screen translations are available. Real-model Hinglish checkout was tested in private dev and on the live host; see the release checks above. Native-speaker review remains open.
 - **Opening hours.** `open_hours` is stored and returned, but only `is_open` decides whether a restaurant takes orders, as the dataset README specifies.
 - **Order timing.** The status simulation is compressed: PLACED → ACCEPTED (10 s) → PREPARING (25 s) → OUT_FOR_DELIVERY (50 s) → DELIVERED (80 s), regardless of the quoted ETA.
 
-## Measured results (40 supplied intents, end to end)
+## Historical dev-server results (40 supplied intents; 21 Dec)
 
 Each intent gets a fresh user from `POST /api/eval/token` and talks to `POST /api/chat` exactly as the web app does. The judge is `scripts/eval.ts`: it reads server state (cart, orders, profile) and re-checks diet, allergens, price limit and city against the official CSV files with its own copy of the rules. It never asks a model. Raw transcripts are in `eval/`.
 
@@ -78,7 +98,7 @@ Running both steps again changes nothing: rows are upserted on their official id
 
 ```bash
 bunx vitest run             # unit tests for the rules
-bun run test:integration    # 32 HTTP tests; needs the dev server. TWIGGY_BASE_URL overrides the target
+bun run test:integration    # integration tests; needs the dev server. TWIGGY_BASE_URL overrides the target
 bun run eval                # all 40 intents; bun scripts/eval.ts --ids 1,5,6 for a subset
 ```
 
@@ -89,7 +109,7 @@ Two integration tests (dataset counts, expired confirmation) need database admin
 `POST /api/eval/token` creates a brand-new, isolated user on every call and returns a bearer token that works on the REST API and on `/mcp` immediately. Tokens last seven days; only their SHA-256 hash is stored.
 
 ```bash
-BASE=http://localhost:8080          # or the published URL once the app is published
+BASE=https://twiggy-genie.lovable.app   # public evaluator target
 
 TOKEN=$(curl -s -X POST "$BASE/api/eval/token" \
   -H 'content-type: application/json' \
@@ -124,7 +144,7 @@ npx @modelcontextprotocol/inspector --cli "$BASE/mcp" --transport http \
 Inspector UI:
 
 1. Run `npx @modelcontextprotocol/inspector` and open the address it prints.
-2. Transport type: **Streamable HTTP**. URL: `http://localhost:8080/mcp`.
+2. Transport type: **Streamable HTTP**. URL: `https://twiggy-genie.lovable.app/mcp`.
 3. Open **Authentication**, set header name `Authorization` and value `Bearer <token>` (paste the token from the curl above).
 4. Click **Connect**, then **Tools → List Tools**. Try `get_menu` with `restaurant_id` = `R001`, then `add_to_cart` with `dish_id` = `D0001`.
 
