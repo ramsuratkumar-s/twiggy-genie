@@ -9,7 +9,7 @@
 - Final application revision tested: `52803ee4fd4da846cfb069aa3b0abebc10197d9b`.
 - Private development: 22 quick and 49 integration tests passed; real-model Hinglish confirmation logs and simulated browser speech checks are in [pre-submission-results.md](eval/pre-submission-results.md).
 - Published verification: site loaded, guest session persisted after refresh, fresh eval token issued, official MCP Inspector listed all eight tools, and an independent external HTTP client completed menu, add, preview, simulated placement, duplicate-confirmation rejection, tracking and cancellation. Real Hinglish chat refused a two-portion cart edit over a hard budget; bare yes did not place an order; a fresh preview and explicit yes placed exactly one simulated order.
-- **Live 40-intent run: 35/40 (87.5%)**, zero recorded constraint violations and zero orders placed without confirmation. [Live summary](eval/live-2026-12-26-summary.md) | [Raw results](eval/live-2026-12-26-results.json). Five late intents failed with AI service errors when the workspace's monthly AI grant reached zero. This is the complete run, not a rerun or a perfect-score claim. The Lovable dashboard showed the free grant renewing on Dec 27; hosted AI must be rechecked after renewal or a credit top-up.
+- **Live 40-intent run: 35/40 (87.5%)**, zero recorded constraint violations and zero orders placed without confirmation. [Live summary](eval/live-2026-12-26-summary.md) | [Raw results](eval/live-2026-12-26-results.json). Five late intents failed with AI service errors when the workspace's monthly AI grant reached zero. This is the complete run, not a rerun or a perfect-score claim. The Lovable dashboard showed the free grant renewing on Dec 27; the live chat recovery and targeted retest were verified on Dec 27 (see [Submission verification](#submission-verification-27-december-2026)).
 - The main screens support English, Hinglish and Tamil, with editable voice transcripts and optional read-aloud. Some menu/profile strings remain English. A physical microphone, audible speech and a fresh live email-confirmation flow remain unverified.
 
 To run the same evaluation without local service credentials, use Bun from the repository root:
@@ -28,6 +28,34 @@ A food-ordering assistant for the India AI Open, AI Engineer challenge. Three pi
 3. **Genie** (`/`): a web agent that uses those same MCP tools with model tool calling, streaming, a live cart and live order tracking.
 
 All ordering is simulated. Nothing is charged, purchased or delivered.
+
+## Submission verification (27 December 2026)
+
+- Free hosting AI and Cloud grants renewed; the live public app was verified to respond normally again.
+- The original 26 December hosted 40-intent result remains **35/40**. A targeted live retest of only previously incomplete intents 36–40 passed **5/5**, with zero recorded constraint violations and zero orders without confirmation. See [separate retest summary](eval/live-2026-12-27-retest-summary.md). These are separate runs, not a single 40/40 evaluation.
+- Final verification: TypeScript check, 22/22 quick tests and 49/49 integration tests (26 commerce, 15 scripted chat approval, 6 MCP, 2 session) passed. Stubbed speech recognition, editable transcript, locale persistence, 390px Tamil layout and unsupported speech fallbacks were checked. Physical microphone and audible speech remain unverified.
+- No new application features or code changes were needed for these final checks.
+
+## Judge access / test logins
+
+No shared password or personal account credentials are needed. On the public demo, choose a city and dietary preferences and click **Start ordering** or **Continue as guest** to test the web app without signing in. For API, MCP and automated evaluation, use the isolated, seven-day test bearer from POST /api/eval/token (see [Eval token](#eval-token) below). An optional registered account can be created using the app's normal signup flow; a fresh live verification/sign-in cycle has not been fully verified. Do not use real payment or delivery details; every order is simulated.
+
+## Environment configuration
+
+A placeholder-only [.env.example](.env.example) lists the settings used by the browser, authorized server, migration tooling and evaluator. For local development, provision your own authorized backend/gateway settings as needed, using an untracked private environment file or server settings. The hosted deployment uses its own managed secrets; evaluators targeting the public URL do not need those secrets. The tracked .env contains only public client configuration. Never put service-role keys, gateway keys, database URLs with credentials or cron secrets in tracked files or browser-exposed variables. Do not replace the deployed project's configuration with the placeholders.
+
+## AI usage log
+
+This entry records how AI was used in the challenge, based on the actual project history and evaluation records.
+
+| Period | AI-assisted work | Verification and decisions |
+| --- | --- | --- |
+| 21–23 Dec | Lovable and ChatGPT/Codex assisted with the app scaffold, commerce API, MCP tools, dataset import, agent instructions, UI and test harness. | Ran local checks and inspected outcomes. Kept the eight specified tool names and added safe in-city alternatives rather than silently substituting or ordering outside the city. |
+| 24 Dec | AI-assisted changes to guest access, persistent sessions, homepage, and cart/preview behavior. | Tested guest/session persistence and integration; preserved working multi-item menus. |
+| 25–26 Dec | AI-assisted language selection, editable speech drafts, reply fallbacks, explicit approval gating, localization, tests and release documentation. | Tested approval vs edit, second confirmation above INR 2,000, external MCP tools, simulated order/cancel, and recorded the original hosted 35/40 result rather than hiding runtime errors. |
+| 27 Dec | AI-assisted final deterministic verification and targeted rerun of five incomplete hosted cases after runtime credit renewal. | Typecheck and 71 tests passed. Separate 5/5 hosted retest, with zero recorded violations or unauthorized orders. No further app changes or full benchmark rerun. |
+
+Runtime model: the configured Lovable AI gateway model is described in the historical evaluation section. Model usage, estimated costs and latency are recorded in the evaluation artifacts. AI-assisted development did not replace the server-side validation and explicit user approval rules. The participant is responsible for understanding and explaining the implementation and its limitations during the walkthrough.
 
 ## Historical development verification (21 Dec)
 
